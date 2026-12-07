@@ -1,7 +1,6 @@
 // Import tasks FIRST so TaskManager.defineTask runs before any component mounts
 import '../src/tasks';
 
-import { useEffect } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as Notifications from 'expo-notifications';
@@ -17,10 +16,6 @@ Notifications.setNotificationHandler({
 });
 
 export default function RootLayout() {
-  useEffect(() => {
-    Notifications.requestPermissionsAsync();
-  }, []);
-
   return (
     <AppProvider>
       <StatusBar style="light" />

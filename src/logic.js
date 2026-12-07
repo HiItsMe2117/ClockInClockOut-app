@@ -27,6 +27,7 @@ export const defaultState = {
   punches: [],
   presence: {}, // placeId -> true (inside) / false (outside)
   armedAt: null,
+  wantsTracking: false, // the person switched auto clock-in on (even if permission isn't there yet)
 };
 
 export function uuid() {

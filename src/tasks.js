@@ -4,6 +4,7 @@ import * as Notifications from 'expo-notifications';
 import { loadState, mutate } from './storage';
 import { applyAutoEvent, livePlaces, daysForPlace } from './logic';
 import { fmtTime } from './format';
+import { requestAlways } from './permissions';
 
 export const GEOFENCE_TASK = 'cico-places-geofence';
 const OLD_LOCATION_TASK = 'cico-background-location';
@@ -57,27 +58,25 @@ export async function isTracking() {
   }
 }
 
-// Ask for location permission (including "Always"), then watch every saved place.
-// Returns { ok: true } or { ok: false, reason }.
+// Ask for "Always" location if needed, then watch every saved place.
+// Returns { ok: true } or { ok: false, reason, needsSettings }.
 export async function startTracking() {
+  // Ask first, even with no places yet: on iPhone the app doesn't appear under Settings > Location until it has asked.
+  if ((await requestAlways()) !== 'always') return { ok: false, needsSettings: true };
   const places = livePlaces(await loadState());
-  if (!places.length) return { ok: false, reason: 'Add a place first (Places tab).' };
-
-  const fg = await Location.requestForegroundPermissionsAsync();
-  if (fg.status !== 'granted') {
-    return { ok: false, reason: 'Location permission is needed to notice when you get to a place.' };
-  }
-  const bg = await Location.requestBackgroundPermissionsAsync();
-  if (bg.status !== 'granted') {
-    return {
-      ok: false,
-      reason:
-        'Auto clock-in needs location set to "Always" (iPhone) or "Allow all the time" (Android). ' +
-        'Change it in your phone Settings > ClockIn > Location, then try again.',
-    };
-  }
+  if (!places.length) return { ok: false, reason: 'Location is allowed. Now add your shop and auto clock-in starts by itself.' };
   await rearm(places);
   return { ok: true };
+}
+
+// Start without prompting, if "Always" is already granted. Used when coming back from Settings.
+export async function startIfAllowed() {
+  const places = livePlaces(await loadState());
+  if (!places.length || (await isTracking())) return false;
+  const bg = await Location.getBackgroundPermissionsAsync();
+  if (bg.status !== 'granted') return false;
+  await rearm(places);
+  return true;
 }
 
 // (Re)start watching with the current list of places. Call after places change.

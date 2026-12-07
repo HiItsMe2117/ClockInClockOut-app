@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { View, Text, Switch, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -9,6 +9,7 @@ import { fmtTime, fmtDur } from '../../src/format';
 import { clockPlace, livePlaces, daysForPlace, dayKey } from '../../src/logic';
 import { Card, Label, Button, ui } from '../../src/components/ui';
 import TimeEditor from '../../src/components/TimeEditor';
+import AutoClockCard from '../../src/components/AutoClockCard';
 
 function useNow(intervalMs = 30000) {
   const [now, setNow] = useState(new Date());
@@ -20,11 +21,10 @@ function useNow(intervalMs = 30000) {
 }
 
 export default function TodayScreen() {
-  const { state, tracking, startTracking, stopTracking, setClockTime } = useApp();
+  const { state, tracking, setClockTime } = useApp();
   const router = useRouter();
   const now = useNow();
   const [editing, setEditing] = useState(null); // 'in' | 'out'
-  const [busy, setBusy] = useState(false);
 
   const shop = clockPlace(state);
   const todayStart = new Date(now);
@@ -35,19 +35,6 @@ export default function TodayScreen() {
   const punchNow = async (kind) => {
     await setClockTime(shop.id, kind, new Date());
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-  };
-
-  const toggleTracking = async () => {
-    setBusy(true);
-    try {
-      if (tracking) await stopTracking();
-      else {
-        const res = await startTracking();
-        if (!res.ok) Alert.alert('Auto clock-in is off', res.reason);
-      }
-    } finally {
-      setBusy(false);
-    }
   };
 
   // Visits to other places today (home, gym, ...).
@@ -90,25 +77,7 @@ export default function TodayScreen() {
           </>
         )}
 
-        <Card>
-          <View style={ui.row}>
-            <View style={ui.flex1}>
-              <Text style={s.rowLabel}>Automatic clock in/out</Text>
-              <Text style={ui.sub}>
-                {tracking
-                  ? 'On. Works with the app closed and the screen off.'
-                  : 'Off. Turn on so you don\'t have to remember.'}
-              </Text>
-            </View>
-            <Switch
-              value={tracking}
-              onValueChange={toggleTracking}
-              disabled={busy}
-              trackColor={{ false: colors.border, true: colors.primary }}
-              thumbColor="#fff"
-            />
-          </View>
-        </Card>
+        <AutoClockCard />
 
         {otherVisits.length > 0 && (
           <Card>
@@ -198,6 +167,5 @@ const s = StyleSheet.create({
   manual: { fontSize: 10, color: colors.warning, fontWeight: '700', marginTop: 2 },
   hint: { fontSize: 12, color: colors.muted, marginTop: 6 },
   action: { marginBottom: 12, paddingVertical: 18 },
-  rowLabel: { fontSize: 15, fontWeight: '700', color: colors.text, marginBottom: 2 },
   visit: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6 },
 });
