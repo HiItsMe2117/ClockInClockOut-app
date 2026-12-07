@@ -36,7 +36,8 @@
         {
           "color": "#4f8ef7"
         }
-      ]
+      ],
+      "./plugins/withFmtCxx17"
     ],
     "scheme": "clockinclockout",
     "newArchEnabled": false,
