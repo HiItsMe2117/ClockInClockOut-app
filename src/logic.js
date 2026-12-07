@@ -97,7 +97,9 @@ export function applyAutoEvent(state, placeId, type, at = new Date()) {
   if (state.armedAt && now - ms(state.armedAt) < ARM_GRACE_MS) return { state: base, logged: null };
 
   const last = livePunches(state, placeId).find((p) => p.type === 'arrive' || p.type === 'leave');
-  if (last && last.type === type) return { state: base, logged: null };
+  // Same direction twice in a row the same day = the phone re-sent it. (Across days it's real:
+  // e.g. last night's departure was missed, but this morning's arrival still counts.)
+  if (last && last.type === type && dayKey(last.at) === dayKey(at)) return { state: base, logged: null };
 
   if (type === 'arrive' && last && last.type === 'leave' && last.source === 'auto' && now - ms(last.at) < BOUNCE_MS) {
     const punches = state.punches.map((p) => (p.id === last.id ? { ...p, deleted: true, updatedAt: at.toISOString() } : p));
@@ -226,21 +228,75 @@ export function weekTotalMs(days) {
   return days.reduce((sum, d) => sum + (d.spanMs && d.spanMs > 0 ? d.spanMs : 0), 0);
 }
 
-export function weekReport(state, placeId, weekStart, now = new Date()) {
-  const place = state.places.find((p) => p.id === placeId);
-  const days = daysForPlace(state, placeId, { from: weekStart, to: addDays(weekStart, 7), now }).reverse();
-  const label = weekStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  const who = state.name ? `${state.name}: ` : '';
-  const lines = [`${who}${place?.name || 'Shop'} times, week of ${label}`, ''];
-  if (!days.length) lines.push('No punches this week.');
-  for (const d of days) {
-    const day = d.date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-    const inT = d.in ? fmtTime(d.in.at) : '??';
-    const outT = d.out ? fmtTime(d.out.at) : d.running ? 'not back yet' : '??';
-    lines.push(`${day}: arrived ${inT}, back ${outT}${d.out && d.spanMs ? ` (${fmtDur(d.spanMs)})` : ''}`);
+export function startOfMonth(date = new Date()) {
+  const d = new Date(date);
+  d.setHours(0, 0, 0, 0);
+  d.setDate(1);
+  return d;
+}
+
+export function addMonths(date, n) {
+  const d = startOfMonth(date);
+  d.setMonth(d.getMonth() + n);
+  return d;
+}
+
+// Split days (any order) into Monday–Sunday weeks, oldest first, each with its own total.
+export function groupIntoWeeks(days) {
+  const weeks = new Map();
+  for (const d of [...days].sort((a, b) => (a.key < b.key ? -1 : 1))) {
+    const ws = startOfWeek(d.date);
+    const k = ws.getTime();
+    if (!weeks.has(k)) weeks.set(k, { weekStart: ws, days: [] });
+    weeks.get(k).days.push(d);
   }
-  lines.push('', `Total: ${fmtDur(weekTotalMs(days.filter((d) => d.out)))}`);
+  return [...weeks.values()].map((w) => ({ ...w, totalMs: weekTotalMs(w.days) }));
+}
+
+// Days that have both an arrival and a return, with their total and average length.
+export function periodStats(days) {
+  const complete = days.filter((d) => d.in && d.out && d.spanMs > 0);
+  const totalMs = complete.reduce((sum, d) => sum + d.spanMs, 0);
+  return { daysLogged: complete.length, totalMs, avgMs: complete.length ? Math.round(totalMs / complete.length) : 0 };
+}
+
+function dayLine(d) {
+  const day = d.date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  const inT = d.in ? fmtTime(d.in.at) : '??';
+  const outT = d.out ? fmtTime(d.out.at) : d.running ? 'not back yet' : '??';
+  return `${day}: arrived ${inT}, back ${outT}${d.out && d.spanMs ? ` (${fmtDur(d.spanMs)})` : ''}`;
+}
+
+// Plain-text report for any date range [from, to). Ranges longer than a week get weekly subtotals.
+export function periodReport(state, placeId, from, to, heading, now = new Date()) {
+  const place = state.places.find((p) => p.id === placeId);
+  const days = daysForPlace(state, placeId, { from, to, now });
+  const who = state.name ? `${state.name}: ` : '';
+  const lines = [`${who}${place?.name || 'Shop'} times, ${heading}`, ''];
+  if (!days.length) lines.push('Nothing logged.');
+  else if (to - from <= 7 * 86400000 + 3600000) {
+    lines.push(...[...days].reverse().map(dayLine));
+  } else {
+    for (const w of groupIntoWeeks(days)) {
+      const complete = periodStats(w.days).totalMs;
+      lines.push(`Week of ${w.weekStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} (${fmtDur(complete)})`);
+      lines.push(...w.days.map((d) => `  ${dayLine(d)}`), '');
+    }
+    lines.pop();
+  }
+  const st = periodStats(days);
+  lines.push('', `Total: ${fmtDur(st.totalMs)} over ${st.daysLogged} day${st.daysLogged === 1 ? '' : 's'}`);
   return lines.join('\n');
+}
+
+export function weekReport(state, placeId, weekStart, now = new Date()) {
+  const label = weekStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return periodReport(state, placeId, weekStart, addDays(weekStart, 7), `week of ${label}`, now);
+}
+
+export function monthReport(state, placeId, monthStart, now = new Date()) {
+  const label = monthStart.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  return periodReport(state, placeId, monthStart, addMonths(monthStart, 1), label, now);
 }
 
 // Every arrival, departure and hand-set time, as a spreadsheet (CSV). This is the only backup:

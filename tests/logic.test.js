@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   defaultState, newPlace, savePlace, applyAutoEvent, daysForPlace, setClockTime,
-  weekTotalMs, migrate, exportCsv, weekReport, startOfWeek, ARM_GRACE_MS,
+  weekTotalMs, migrate, exportCsv, weekReport, monthReport, startOfWeek, startOfMonth, addMonths,
+  groupIntoWeeks, periodStats, ARM_GRACE_MS,
 } from '../src/logic.js';
 
 const at = (hhmm, day = '2026-12-07') => new Date(`${day}T${hhmm}:00`);
@@ -114,6 +115,45 @@ test('weekly report is labelled with the person\'s name', () => {
   const text = weekReport(s, shop.id, startOfWeek(at('12:00')), at('20:00'));
   assert.match(text, /^Cody: Shop times/);
   assert.match(text, /arrived 7:00 AM, back 3:00 PM \(8h 0m\)/);
+});
+
+test('month report groups days into weeks with subtotals', () => {
+  let { s, shop } = setup();
+  // Fri Dec 4, Mon Dec 7, Tue Dec 8 2026: two different Mon–Sun weeks.
+  s = crossings(s, shop.id, [
+    ['arrive', '07:00', '2026-12-04'], ['leave', '07:30', '2026-12-04'], ['arrive', '15:00', '2026-12-04'],
+    ['arrive', '07:00', '2026-12-07'], ['leave', '07:30', '2026-12-07'], ['arrive', '16:00', '2026-12-07'],
+    ['arrive', '06:30', '2026-12-08'], ['leave', '07:00', '2026-12-08'], ['arrive', '16:30', '2026-12-08'],
+  ]);
+  const text = monthReport({ ...s, name: 'Cody' }, shop.id, startOfMonth(at('12:00', '2026-12-10')), at('20:00', '2026-12-10'));
+  assert.match(text, /^Cody: Shop times, December 2026/);
+  assert.match(text, /Week of Nov 30 \(8h 0m\)/);
+  assert.match(text, /Week of Dec 7 \(19h 0m\)/);
+  assert.match(text, /Total: 27h 0m over 3 days/);
+});
+
+test("a missed evening departure doesn't swallow the next morning's arrival", () => {
+  let { s, shop } = setup();
+  s = crossings(s, shop.id, [
+    ['arrive', '07:00', '2026-12-07'], ['leave', '07:30', '2026-12-07'], ['arrive', '16:00', '2026-12-07'],
+    // (phone never reported leaving that evening)
+    ['arrive', '06:45', '2026-12-08'],
+  ]);
+  const [tue] = daysForPlace(s, shop.id, { now: at('12:00', '2026-12-08') });
+  assert.equal(tue.key, '2026-12-08');
+  assert.equal(new Date(tue.in.at).getMinutes(), 45);
+});
+
+test('month boundaries and stats', () => {
+  assert.equal(addMonths(new Date('2027-01-31T12:00:00'), 1).getMonth(), 1); // Jan 31 -> Feb, not March
+  assert.equal(startOfMonth(new Date('2026-12-19T15:00:00')).getDate(), 1);
+  const days = [
+    { key: '2026-12-01', date: new Date('2026-12-01T08:00:00'), in: {}, out: {}, spanMs: 8 * 3600000 },
+    { key: '2026-12-02', date: new Date('2026-12-02T08:00:00'), in: {}, out: {}, spanMs: 10 * 3600000 },
+    { key: '2026-12-03', date: new Date('2026-12-03T08:00:00'), in: {}, out: null, spanMs: null },
+  ];
+  assert.deepEqual(periodStats(days), { daysLogged: 2, totalMs: 18 * 3600000, avgMs: 9 * 3600000 });
+  assert.equal(groupIntoWeeks(days).length, 1);
 });
 
 test('migrates v1 shop location into a clock place', () => {
