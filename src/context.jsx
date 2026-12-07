@@ -44,6 +44,7 @@ export function AppProvider({ children }) {
   const actions = useMemo(
     () => ({
       setName: (name) => mutate((s) => ({ ...s, name: name.trim() })),
+      setTimesheetApp: (v) => mutate((s) => ({ ...s, timesheetApp: v.trim() })),
 
       savePlace: async (place) => {
         await mutate((s) => logic.savePlace(s, place));

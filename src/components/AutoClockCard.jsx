@@ -97,7 +97,7 @@ export default function AutoClockCard() {
 
         {tracking && always && health && !health.notifications ? (
           <View style={s.notif}>
-            <Text style={[ui.sub, ui.flex1]}>Notifications are off, so you won't get the reminder to clock in on Rippling when you arrive.</Text>
+            <Text style={[ui.sub, ui.flex1]}>Notifications are off, so you won't get the reminder to clock in when you arrive.</Text>
             <Button title="Turn on" kind="ghost" onPress={requestNotifications} style={s.notifBtn} />
           </View>
         ) : null}

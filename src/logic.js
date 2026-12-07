@@ -23,6 +23,7 @@ export const BOUNCE_MS = 3 * 60 * 1000;
 export const defaultState = {
   version: 3,
   name: '', // the person's name; only used to label shared reports
+  timesheetApp: '', // e.g. "Rippling": named in the arrival/return reminder
   places: [],
   punches: [],
   presence: {}, // placeId -> true (inside) / false (outside)

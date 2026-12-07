@@ -36,16 +36,17 @@ TaskManager.defineTask(GEOFENCE_TASK, async ({ data, error }) => {
   if (logged) await notifyClock(state, placeId, logged).catch(() => {});
 });
 
-// Only the shop gets a notification (with a nudge to punch in/out on Rippling); home/gym visits are logged quietly.
+// Only the shop gets a notification (with a nudge to punch in/out on your timesheet app); home/gym visits are logged quietly.
 async function notifyClock(state, placeId, punch) {
   const place = state.places.find((p) => p.id === placeId);
   if (!place?.isClock || punch.type !== 'arrive') return;
   const [today] = daysForPlace(state, placeId, { now: new Date(punch.at) });
   const isOut = today?.out?.id === punch.id;
+  const on = state.timesheetApp ? ` on ${state.timesheetApp}` : '';
   await Notifications.scheduleNotificationAsync({
     content: isOut
-      ? { title: `Back at ${place.name} · ${fmtTime(punch.at)}`, body: "Logged. Don't forget to clock out on Rippling." }
-      : { title: `Arrived at ${place.name} · ${fmtTime(punch.at)}`, body: "Logged. Don't forget to clock in on Rippling." },
+      ? { title: `Back at ${place.name} · ${fmtTime(punch.at)}`, body: `Logged. Don't forget to clock out${on}.` }
+      : { title: `Arrived at ${place.name} · ${fmtTime(punch.at)}`, body: `Logged. Don't forget to clock in${on}.` },
     trigger: null,
   });
 }

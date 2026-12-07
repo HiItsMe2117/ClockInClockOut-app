@@ -12,7 +12,11 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.hiitsme2117.clockinclockout"
+      "bundleIdentifier": "com.hiitsme2117.clockinclockout",
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.hiitsme2117.clockinclockout",

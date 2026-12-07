@@ -7,8 +7,9 @@ import { exportCsv } from '../../src/logic';
 import { Card, Label, Button, ui } from '../../src/components/ui';
 
 export default function MeScreen() {
-  const { state, setName, eraseEverything } = useApp();
+  const { state, setName, setTimesheetApp, eraseEverything } = useApp();
   const [name, setNameInput] = useState(state.name);
+  const [tsApp, setTsApp] = useState(state.timesheetApp || '');
   const count = state.punches.filter((p) => !p.deleted).length;
 
   const exportAll = () =>
@@ -45,6 +46,23 @@ export default function MeScreen() {
             returnKeyType="done"
           />
           <Text style={[ui.sub, { marginTop: 8 }]}>Shown at the top of the hours you share.</Text>
+        </Card>
+
+        <Card>
+          <Label>Timesheet app</Label>
+          <TextInput
+            style={ui.input}
+            value={tsApp}
+            onChangeText={setTsApp}
+            onEndEditing={() => tsApp.trim() !== (state.timesheetApp || '') && setTimesheetApp(tsApp)}
+            placeholder="e.g. Rippling (optional)"
+            placeholderTextColor={colors.muted}
+            autoCapitalize="words"
+            returnKeyType="done"
+          />
+          <Text style={[ui.sub, { marginTop: 8 }]}>
+            Where you officially clock in. When you get to the shop, the notification says "Don't forget to clock in{tsApp.trim() ? ` on ${tsApp.trim()}` : ''}."
+          </Text>
         </Card>
 
         <Card>
