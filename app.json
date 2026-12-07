@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "ClockIn",
+    "slug": "clockinclockout",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.hiitsme2117.clockinclockout"
+    },
+    "android": {
+      "package": "com.hiitsme2117.clockinclockout",
+      "adaptiveIcon": {
+        "backgroundColor": "#0f1117"
+      }
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "ClockIn uses your location to automatically clock in when you arrive at work and clock out when you return to the shop.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#4f8ef7"
+        }
+      ]
+    ],
+    "scheme": "clockinclockout",
+    "newArchEnabled": false
+  }
+}
