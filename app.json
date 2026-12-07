@@ -38,6 +38,7 @@
       ]
     ],
     "scheme": "clockinclockout",
-    "newArchEnabled": false
+    "newArchEnabled": false,
+    "owner": "csomerville17s-team"
   }
 }
