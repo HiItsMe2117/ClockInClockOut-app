@@ -4,8 +4,8 @@ import { useApp } from '../../src/context';
 import { colors } from '../../src/theme';
 
 export default function TabLayout() {
-  const { session } = useApp();
-  if (!session) return <Redirect href="/login" />;
+  const { state } = useApp();
+  if (!state.name) return <Redirect href="/welcome" />;
 
   const icon = (name) => ({ color, size }) => <Ionicons name={name} size={size} color={color} />;
 
@@ -22,7 +22,7 @@ export default function TabLayout() {
       <Tabs.Screen name="index" options={{ title: 'Today', tabBarIcon: icon('time-outline') }} />
       <Tabs.Screen name="history" options={{ title: 'History', tabBarIcon: icon('calendar-outline') }} />
       <Tabs.Screen name="places" options={{ title: 'Places', tabBarIcon: icon('location-outline') }} />
-      <Tabs.Screen name="account" options={{ title: 'Account', tabBarIcon: icon('person-circle-outline') }} />
+      <Tabs.Screen name="me" options={{ title: 'Me', tabBarIcon: icon('person-circle-outline') }} />
     </Tabs>
   );
 }

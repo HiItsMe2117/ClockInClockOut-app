@@ -3,7 +3,6 @@ import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
 import { loadState, mutate } from './storage';
 import { applyAutoEvent, livePlaces, daysForPlace } from './logic';
-import { syncNow } from './sync';
 import { fmtTime } from './format';
 
 export const GEOFENCE_TASK = 'cico-places-geofence';
@@ -33,10 +32,7 @@ TaskManager.defineTask(GEOFENCE_TASK, async ({ data, error }) => {
     return;
   }
 
-  if (logged) {
-    await notifyClock(state, placeId, logged).catch(() => {});
-    await syncNow({ pull: false }).catch(() => {});
-  }
+  if (logged) await notifyClock(state, placeId, logged).catch(() => {});
 });
 
 // Only the clock place (the shop) gets a notification; home/gym visits are logged quietly.

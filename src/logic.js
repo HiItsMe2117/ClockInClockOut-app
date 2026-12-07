@@ -1,11 +1,11 @@
 // Pure app logic: no React Native imports, so it runs under plain Node for tests.
+// Everything lives only on the phone. There is no server.
 //
-// place: { id, name, lat, lng, radius, isClock, updatedAt, deleted, dirty }
+// place: { id, name, lat, lng, radius, isClock, updatedAt, deleted }
 //   isClock = this is where you clock in/out (the shop). Other places just log visits.
-// punch: { id, placeId, type, at, source, updatedAt, deleted, dirty }
+// punch: { id, placeId, type, at, source, updatedAt, deleted }
 //   type 'arrive' | 'leave'  -> crossing the edge of a place (auto, from GPS)
 //   type 'in' | 'out'        -> a clock time you set by hand; overrides the GPS-derived one
-//   dirty = changed on this phone and not yet uploaded.
 
 import { fmtDur, fmtTime } from './format.js';
 
@@ -22,12 +22,11 @@ export const BOUNCE_MS = 3 * 60 * 1000;
 
 export const defaultState = {
   version: 3,
-  userId: null,
+  name: '', // the person's name; only used to label shared reports
   places: [],
   punches: [],
   presence: {}, // placeId -> true (inside) / false (outside)
   armedAt: null,
-  lastSyncAt: null,
 };
 
 export function uuid() {
@@ -55,20 +54,20 @@ export function migrate(raw) {
 // ---- Places ----
 
 export function newPlace({ name, lat, lng, radius = DEFAULT_RADIUS, isClock = false }) {
-  return { id: uuid(), name, lat, lng, radius: radius || DEFAULT_RADIUS, isClock, updatedAt: nowIso(), deleted: false, dirty: true };
+  return { id: uuid(), name, lat, lng, radius: radius || DEFAULT_RADIUS, isClock, updatedAt: nowIso(), deleted: false };
 }
 
 export const livePlaces = (state) => state.places.filter((p) => !p.deleted);
 export const clockPlace = (state) => livePlaces(state).find((p) => p.isClock) || null;
 
 export function savePlace(state, place) {
-  const stamped = { ...place, updatedAt: nowIso(), dirty: true, deleted: false };
+  const stamped = { ...place, updatedAt: nowIso(), deleted: false };
   let places = state.places.some((p) => p.id === place.id)
     ? state.places.map((p) => (p.id === place.id ? stamped : p))
     : [...state.places, stamped];
   // Only one clock place at a time.
   if (stamped.isClock) {
-    places = places.map((p) => (p.id !== stamped.id && p.isClock ? { ...p, isClock: false, updatedAt: nowIso(), dirty: true } : p));
+    places = places.map((p) => (p.id !== stamped.id && p.isClock ? { ...p, isClock: false, updatedAt: nowIso() } : p));
   }
   return { ...state, places };
 }
@@ -79,7 +78,7 @@ export function deletePlace(state, id) {
   return {
     ...state,
     presence,
-    places: state.places.map((p) => (p.id === id ? { ...p, deleted: true, updatedAt: nowIso(), dirty: true } : p)),
+    places: state.places.map((p) => (p.id === id ? { ...p, deleted: true, updatedAt: nowIso() } : p)),
   };
 }
 
@@ -100,28 +99,28 @@ export function applyAutoEvent(state, placeId, type, at = new Date()) {
   if (last && last.type === type) return { state: base, logged: null };
 
   if (type === 'arrive' && last && last.type === 'leave' && last.source === 'auto' && now - ms(last.at) < BOUNCE_MS) {
-    const punches = state.punches.map((p) => (p.id === last.id ? { ...p, deleted: true, updatedAt: at.toISOString(), dirty: true } : p));
+    const punches = state.punches.map((p) => (p.id === last.id ? { ...p, deleted: true, updatedAt: at.toISOString() } : p));
     return { state: { ...base, punches }, logged: null };
   }
 
-  const punch = { id: uuid(), placeId, type, at: at.toISOString(), source: 'auto', updatedAt: at.toISOString(), deleted: false, dirty: true };
+  const punch = { id: uuid(), placeId, type, at: at.toISOString(), source: 'auto', updatedAt: at.toISOString(), deleted: false };
   return { state: { ...base, punches: [...state.punches, punch] }, logged: punch };
 }
 
 export function addPunch(state, placeId, type, at = new Date(), source = 'manual') {
-  const punch = { id: uuid(), placeId, type, at: new Date(at).toISOString(), source, updatedAt: nowIso(), deleted: false, dirty: true };
+  const punch = { id: uuid(), placeId, type, at: new Date(at).toISOString(), source, updatedAt: nowIso(), deleted: false };
   return { ...state, punches: [...state.punches, punch] };
 }
 
 export function updatePunch(state, id, at) {
   return {
     ...state,
-    punches: state.punches.map((p) => (p.id === id ? { ...p, at: new Date(at).toISOString(), updatedAt: nowIso(), dirty: true } : p)),
+    punches: state.punches.map((p) => (p.id === id ? { ...p, at: new Date(at).toISOString(), updatedAt: nowIso() } : p)),
   };
 }
 
 export function deletePunch(state, id) {
-  return { ...state, punches: state.punches.map((p) => (p.id === id ? { ...p, deleted: true, updatedAt: nowIso(), dirty: true } : p)) };
+  return { ...state, punches: state.punches.map((p) => (p.id === id ? { ...p, deleted: true, updatedAt: nowIso() } : p)) };
 }
 
 // Set the clock-in or clock-out time for one day by hand (replaces any earlier manual one that day).
@@ -230,7 +229,8 @@ export function weekReport(state, placeId, weekStart, now = new Date()) {
   const place = state.places.find((p) => p.id === placeId);
   const days = daysForPlace(state, placeId, { from: weekStart, to: addDays(weekStart, 7), now }).reverse();
   const label = weekStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  const lines = [`${place?.name || 'Shop'} times, week of ${label}`, ''];
+  const who = state.name ? `${state.name}: ` : '';
+  const lines = [`${who}${place?.name || 'Shop'} times, week of ${label}`, ''];
   if (!days.length) lines.push('No punches this week.');
   for (const d of days) {
     const day = d.date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
@@ -242,38 +242,25 @@ export function weekReport(state, placeId, weekStart, now = new Date()) {
   return lines.join('\n');
 }
 
-// ---- Sync merge ----
-
-// After uploading, clear `dirty` on rows that haven't changed since, then take newer rows from the server.
-// `pushed` maps id -> updatedAt that was uploaded.
-export function mergeRemote(state, remote, pushed = new Map()) {
-  const mergeList = (local, incoming) => {
-    const byId = new Map(local.map((r) => [r.id, pushed.get(r.id) === r.updatedAt ? { ...r, dirty: false } : r]));
-    for (const r of incoming) {
-      const mine = byId.get(r.id);
-      if (!mine) byId.set(r.id, { ...r, dirty: false });
-      else if (!mine.dirty && ms(r.updatedAt) > ms(mine.updatedAt)) byId.set(r.id, { ...r, dirty: false });
-    }
-    return [...byId.values()];
-  };
-  return {
-    ...state,
-    places: mergeList(state.places, remote.places || []),
-    punches: mergeList(state.punches, remote.punches || []),
-    lastSyncAt: nowIso(),
-  };
+// Every arrival, departure and hand-set time, as a spreadsheet (CSV). This is the only backup:
+// nothing is stored anywhere but this phone.
+export function exportCsv(state) {
+  const placeName = new Map(state.places.map((p) => [p.id, p.name]));
+  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const KIND = { arrive: 'arrived', leave: 'left', in: 'clock in (manual)', out: 'clock out (manual)' };
+  const rows = state.punches
+    .filter((p) => !p.deleted)
+    .sort((a, b) => ms(a.at) - ms(b.at))
+    .map((p) => {
+      const d = new Date(p.at);
+      return [
+        dayKey(d),
+        d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
+        placeName.get(p.placeId) || '(deleted place)',
+        KIND[p.type],
+        p.source,
+        p.at,
+      ].map(esc).join(',');
+    });
+  return ['date,time,place,event,source,timestamp_utc', ...rows].join('\n');
 }
-
-export const placeToRow = (p, userId) => ({
-  id: p.id, user_id: userId, name: p.name, lat: p.lat, lng: p.lng, radius: p.radius,
-  is_clock: p.isClock, deleted: p.deleted, updated_at: p.updatedAt,
-});
-export const rowToPlace = (r) => ({
-  id: r.id, name: r.name, lat: r.lat, lng: r.lng, radius: r.radius, isClock: r.is_clock, deleted: r.deleted, updatedAt: r.updated_at,
-});
-export const punchToRow = (p, userId) => ({
-  id: p.id, user_id: userId, place_id: p.placeId, type: p.type, at: p.at, source: p.source, deleted: p.deleted, updated_at: p.updatedAt,
-});
-export const rowToPunch = (r) => ({
-  id: r.id, placeId: r.place_id, type: r.type, at: r.at, source: r.source, deleted: r.deleted, updatedAt: r.updated_at,
-});

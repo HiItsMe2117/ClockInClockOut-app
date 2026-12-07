@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   defaultState, newPlace, savePlace, applyAutoEvent, daysForPlace, setClockTime,
-  weekTotalMs, mergeRemote, migrate, ARM_GRACE_MS,
+  weekTotalMs, migrate, exportCsv, weekReport, startOfWeek, ARM_GRACE_MS,
 } from '../src/logic.js';
 
 const at = (hhmm, day = '2026-12-07') => new Date(`${day}T${hhmm}:00`);
@@ -100,14 +100,20 @@ test('week total sums days', () => {
   assert.equal(weekTotalMs(days), 17 * 3600000);
 });
 
-test('sync merge keeps unsynced local edits and takes newer server rows', () => {
+test('CSV export lists every live punch with its place', () => {
   let { s, shop } = setup();
-  const pushed = new Map([[shop.id, shop.updatedAt]]);
-  const remoteGym = { ...s.places[1], name: 'Gym (renamed elsewhere)', updatedAt: '2099-01-01T00:00:00Z' };
-  const merged = mergeRemote(s, { places: [remoteGym], punches: [] }, pushed);
-  assert.equal(merged.places.find((p) => p.id === shop.id).dirty, false);
-  // Gym was dirty locally (never pushed), so the local version wins until it's uploaded.
-  assert.equal(merged.places.find((p) => p.id === remoteGym.id).name, 'Gym');
+  s = crossings(s, shop.id, [['arrive', '06:50'], ['leave', '07:15']]);
+  const csv = exportCsv(s).split('\n');
+  assert.equal(csv.length, 3);
+  assert.match(csv[1], /"2026-12-07","6:50 AM","Shop","arrived","auto"/);
+});
+
+test('weekly report is labelled with the person\'s name', () => {
+  let { s, shop } = setup();
+  s = { ...crossings(s, shop.id, [['arrive', '07:00'], ['leave', '07:30'], ['arrive', '15:00']]), name: 'Cody' };
+  const text = weekReport(s, shop.id, startOfWeek(at('12:00')), at('20:00'));
+  assert.match(text, /^Cody: Shop times/);
+  assert.match(text, /in 7:00 AM, out 3:00 PM \(8h 0m\)/);
 });
 
 test('migrates v1 shop location into a clock place', () => {

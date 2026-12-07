@@ -6,37 +6,23 @@ Logs when you get to the shop and when you bring the van back, automatically, fr
 - **Clock out** = the last time you come back to the shop after leaving. A midday run back for material gets replaced by the final return, so it never ends your day early.
 - Add other places (home, gym, …) to log when you come and go there too.
 - Fix any time by tapping it. Share a week's times as a text.
-- Each person has their own account. **Only you can see your places and times.**
+- **100% on your phone.** No account, no server, no cloud. You just enter your name (used to label the hours you share).
+  Nobody else, coworkers or the boss, can see your places or times unless you send them yourself.
 
 How it works: the phone's built-in geofencing (the same system Reminders uses for "when I get home") wakes the app when you cross into or out of a saved place, even if the app is closed. It doesn't record a GPS trail, and it barely touches the battery.
 
-## One-time setup
+## Backups
 
-### 1. Supabase (accounts + backup)
+There's no cloud copy, on purpose. **Me → Export all logs** creates a spreadsheet (CSV) of every arrival, departure and
+hand-set time that you can text or email to yourself or save to Files. Do this now and then: if a phone is lost or
+replaced, its logs go with it.
 
-1. Create a free project at [supabase.com](https://supabase.com).
-2. **SQL Editor → New query**: paste [`supabase/schema.sql`](supabase/schema.sql) and run it. This creates the tables and the privacy rules.
-3. **Authentication → Sign In / Providers → Email**: turn **off** "Confirm email". Supabase's built-in mailer only sends a few emails an hour, which isn't enough for a crew signing up.
-4. **Project Settings → API**: copy the **Project URL** and the **anon public** key.
+## Android map (optional)
 
-### 2. Keys
-
-Local builds: copy `.env.example` to `.env` and fill it in.
-
-EAS cloud builds (what GitHub Actions runs):
-
-```sh
-eas env:create --name EXPO_PUBLIC_SUPABASE_URL --value https://xxxx.supabase.co --visibility plaintext --environment preview --environment production
-eas env:create --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value <anon key> --visibility plaintext --environment preview --environment production
-# optional, for the map on Android:
-eas env:create --name GOOGLE_MAPS_ANDROID_KEY --value <key> --visibility sensitive --environment preview --environment production
-```
-
-The anon key is meant to be public; the database's row-level security is what keeps each person's data private.
-
-**Android map (optional):** iPhones use Apple Maps and need nothing. Android needs a free Google Maps key
-(Google Cloud console → enable "Maps SDK for Android" → create an API key). Without it, Android users can still
-place a pin with "Put pin where I'm standing" or address search; they just don't see a map.
+iPhones use Apple Maps and need nothing. Android needs a free Google Maps key (Google Cloud console → enable
+"Maps SDK for Android" → create an API key), set as `GOOGLE_MAPS_ANDROID_KEY` in `.env` (local builds) or with
+`eas env:create` (cloud builds). Without it, Android users can still place a pin with "Put pin where I'm standing"
+or address search; they just don't see a map.
 
 ## Getting it onto coworkers' phones
 
@@ -52,7 +38,7 @@ eas submit -p ios --latest
 
 Then in App Store Connect → TestFlight, add coworkers by email (external testers need a quick one-time Beta App Review).
 
-**Each person must:** sign up, add their shop (stand in the lot and tap "Put pin where I'm standing"),
+**Each person must:** enter their name, add their shop (stand in the lot and tap "Put pin where I'm standing"),
 turn on **Automatic clock in/out**, and allow location **Always** (iPhone) / **Allow all the time** (Android).
 
 ## Development
