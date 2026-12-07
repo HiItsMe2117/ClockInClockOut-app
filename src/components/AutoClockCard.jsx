@@ -10,7 +10,7 @@ const EXPLAIN =
     ? 'iPhone will ask twice.\n\n1. Pick "Allow While Using App".\n2. Right after, pick "Change to Always Allow".\n\n"Always" is what lets ClockIn log you at the shop while the app is closed and your phone is in your pocket.'
     : 'Android will ask twice.\n\n1. Pick "While using the app".\n2. On the next screen, pick "Allow all the time".\n\nThat is what lets ClockIn log you at the shop while the app is closed.';
 
-// Auto clock-in switch, plus a loud warning whenever location isn't set to Always.
+// Automatic logging switch, plus a loud warning whenever location isn't set to Always.
 export default function AutoClockCard() {
   const { tracking, health, state, startTracking, stopTracking, requestNotifications } = useApp();
   const [busy, setBusy] = useState(false);
@@ -20,7 +20,7 @@ export default function AutoClockCard() {
   const needsLocation = wants && (!always || health?.precise === false);
 
   const sendToSettings = () =>
-    Alert.alert('One more step', SETTINGS_STEPS + '\n\nAuto clock-in turns on by itself when you come back.', [
+    Alert.alert('One more step', SETTINGS_STEPS + '\n\nAutomatic logging turns on by itself when you come back.', [
       { text: 'Not now', style: 'cancel' },
       { text: 'Open Settings', onPress: openSettings },
     ]);
@@ -32,7 +32,7 @@ export default function AutoClockCard() {
       if (res.ok) {
         if (health && !health.notifications && !health.notificationsAsked) await requestNotifications();
       } else if (res.needsSettings) sendToSettings();
-      else if (res.reason) Alert.alert('Auto clock-in', res.reason);
+      else if (res.reason) Alert.alert('Automatic logging', res.reason);
     } finally {
       setBusy(false);
     }
@@ -53,12 +53,12 @@ export default function AutoClockCard() {
     <>
       {needsLocation ? (
         <Card style={s.warn}>
-          <Text style={s.warnTitle}>⚠️ Auto clock-in is waiting on location</Text>
+          <Text style={s.warnTitle}>⚠️ Automatic logging is waiting on location</Text>
           <Text style={s.warnBody}>
             {health?.precise === false
               ? 'Location is set to Approximate. ClockIn needs Precise location to tell when you reach the shop.'
               : health?.location === 'whenInUse'
-                ? 'Location is set to "While Using the App". ClockIn can\'t log anything while it\'s closed, so you\'d miss punches.'
+                ? 'Location is set to "While Using the App". ClockIn can\'t log anything while it\'s closed, so you\'d miss arrivals.'
                 : health?.location === 'notAsked'
                   ? 'ClockIn hasn\'t been given location access yet.'
                   : 'Location access is off, so ClockIn can\'t log anything automatically.'}
@@ -77,7 +77,7 @@ export default function AutoClockCard() {
       <Card tone={tracking && always ? 'good' : undefined}>
         <View style={ui.row}>
           <View style={ui.flex1}>
-            <Text style={s.label}>Automatic clock in/out</Text>
+            <Text style={s.label}>Automatic logging</Text>
             <Text style={ui.sub}>
               {tracking && always
                 ? 'On. Works with the app closed and the phone locked.'
@@ -97,7 +97,7 @@ export default function AutoClockCard() {
 
         {tracking && always && health && !health.notifications ? (
           <View style={s.notif}>
-            <Text style={[ui.sub, ui.flex1]}>Notifications are off, so you won't get a heads-up when you're clocked in or out.</Text>
+            <Text style={[ui.sub, ui.flex1]}>Notifications are off, so you won't get the reminder to clock in on Rippling when you arrive.</Text>
             <Button title="Turn on" kind="ghost" onPress={requestNotifications} style={s.notifBtn} />
           </View>
         ) : null}

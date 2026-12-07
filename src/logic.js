@@ -236,8 +236,8 @@ export function weekReport(state, placeId, weekStart, now = new Date()) {
   for (const d of days) {
     const day = d.date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
     const inT = d.in ? fmtTime(d.in.at) : '??';
-    const outT = d.out ? fmtTime(d.out.at) : d.running ? 'still on' : '??';
-    lines.push(`${day}: in ${inT}, out ${outT}${d.out && d.spanMs ? ` (${fmtDur(d.spanMs)})` : ''}`);
+    const outT = d.out ? fmtTime(d.out.at) : d.running ? 'not back yet' : '??';
+    lines.push(`${day}: arrived ${inT}, back ${outT}${d.out && d.spanMs ? ` (${fmtDur(d.spanMs)})` : ''}`);
   }
   lines.push('', `Total: ${fmtDur(weekTotalMs(days.filter((d) => d.out)))}`);
   return lines.join('\n');
@@ -248,7 +248,7 @@ export function weekReport(state, placeId, weekStart, now = new Date()) {
 export function exportCsv(state) {
   const placeName = new Map(state.places.map((p) => [p.id, p.name]));
   const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const KIND = { arrive: 'arrived', leave: 'left', in: 'clock in (manual)', out: 'clock out (manual)' };
+  const KIND = { arrive: 'arrived', leave: 'left', in: 'arrival (set by hand)', out: 'return (set by hand)' };
   const rows = state.punches
     .filter((p) => !p.deleted)
     .sort((a, b) => ms(a.at) - ms(b.at))

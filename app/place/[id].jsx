@@ -140,9 +140,9 @@ export default function PlaceEditor() {
           <Card>
             <View style={ui.row}>
               <View style={ui.flex1}>
-                <Text style={s.switchLabel}>Clock in / out here</Text>
+                <Text style={s.switchLabel}>This is my shop</Text>
                 <Text style={ui.sub}>
-                  In = first time you arrive each day. Out = the last time you come back after leaving. Only one place can be this.
+                  Logs your workday here: Arrived = first time you get here each day, Back = the last time you return after leaving. Only one place can be your shop.
                 </Text>
               </View>
               <Switch value={isClock} onValueChange={setIsClock} trackColor={{ false: colors.border, true: colors.success }} thumbColor="#fff" />

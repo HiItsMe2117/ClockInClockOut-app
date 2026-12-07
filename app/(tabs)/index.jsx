@@ -55,7 +55,7 @@ export default function TodayScreen() {
           <Card>
             <Label>Get started</Label>
             <Text style={[ui.text, { marginBottom: 12 }]}>
-              Add your shop. You'll be clocked in when you get there in the morning and clocked out when you bring the van back.
+              Add your shop. ClockIn logs when you get there in the morning and when you bring the van back, so you have the real times when you fix your timesheet.
             </Text>
             <Button title="Add my shop" onPress={() => router.push({ pathname: '/place/[id]', params: { id: 'new', clock: '1', name: 'Shop' } })} />
           </Card>
@@ -70,9 +70,9 @@ export default function TodayScreen() {
             />
 
             {!today?.in ? (
-              <Button title="Clock in now" kind="success" onPress={() => punchNow('in')} style={s.action} />
+              <Button title="Log arrival now" kind="success" onPress={() => punchNow('in')} style={s.action} />
             ) : !today.out || !today.outIsFinal ? (
-              <Button title="Clock out now" kind="primary" onPress={() => punchNow('out')} style={s.action} />
+              <Button title="Log return now" kind="primary" onPress={() => punchNow('out')} style={s.action} />
             ) : null}
           </>
         )}
@@ -96,7 +96,7 @@ export default function TodayScreen() {
 
       <TimeEditor
         visible={!!editing}
-        title={editing === 'in' ? 'Clock-in time' : 'Clock-out time'}
+        title={editing === 'in' ? 'Arrival time' : 'Return time'}
         initial={editing === 'in' ? today?.in?.at : today?.out?.at}
         onClose={() => setEditing(null)}
         onSave={async (d) => {
@@ -112,17 +112,17 @@ function ClockCard({ shop, today, atShop, tracking, onEdit }) {
   const inT = today?.in;
   const outT = today?.out;
 
-  let headline = 'Not clocked in';
-  let note = tracking ? `You'll be clocked in when you get to ${shop.name}.` : 'Clock in below, or turn on automatic.';
+  let headline = 'Not at the shop yet';
+  let note = tracking ? `Your arrival gets logged when you get to ${shop.name}.` : 'Log it below, or turn on automatic logging.';
   if (inT && !outT) {
-    headline = 'Clocked in';
+    headline = 'Day in progress';
     note = atShop
       ? `At ${shop.name}.`
-      : `Out on the job. You'll clock out when you get back to ${shop.name}.`;
+      : `Out on the job. Your return gets logged when you get back to ${shop.name}.`;
   } else if (inT && outT) {
-    headline = 'Clocked out';
+    headline = 'Back at the shop';
     note = today.awayAfterOut
-      ? `You left again. If you come back to ${shop.name} today, that becomes your clock-out time.`
+      ? `You left again. If you come back to ${shop.name} today, that return replaces this one.`
       : outT.type === 'out' ? 'Set by hand.' : `Back at ${shop.name}.`;
   }
 
@@ -132,8 +132,8 @@ function ClockCard({ shop, today, atShop, tracking, onEdit }) {
       <Text style={[s.status, { color: inT && !outT ? colors.success : colors.text }]}>{headline}</Text>
 
       <View style={s.times}>
-        <TimeBox label="In" punch={inT} onPress={() => onEdit('in')} />
-        <TimeBox label="Out" punch={outT} onPress={() => onEdit('out')} disabled={!inT} />
+        <TimeBox label="Arrived" punch={inT} onPress={() => onEdit('in')} />
+        <TimeBox label="Back" punch={outT} onPress={() => onEdit('out')} disabled={!inT} />
         <View style={s.timeBox}>
           <Text style={s.timeLabel}>Hours</Text>
           <Text style={s.timeValue}>{today?.spanMs ? fmtDur(today.spanMs) : '—'}</Text>

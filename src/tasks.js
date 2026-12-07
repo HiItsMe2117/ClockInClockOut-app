@@ -36,7 +36,7 @@ TaskManager.defineTask(GEOFENCE_TASK, async ({ data, error }) => {
   if (logged) await notifyClock(state, placeId, logged).catch(() => {});
 });
 
-// Only the clock place (the shop) gets a notification; home/gym visits are logged quietly.
+// Only the shop gets a notification (with a nudge to punch in/out on Rippling); home/gym visits are logged quietly.
 async function notifyClock(state, placeId, punch) {
   const place = state.places.find((p) => p.id === placeId);
   if (!place?.isClock || punch.type !== 'arrive') return;
@@ -44,8 +44,8 @@ async function notifyClock(state, placeId, punch) {
   const isOut = today?.out?.id === punch.id;
   await Notifications.scheduleNotificationAsync({
     content: isOut
-      ? { title: `Clocked out · ${fmtTime(punch.at)}`, body: `Back at ${place.name}. If you head out and come back again today, the later time counts.` }
-      : { title: `Clocked in · ${fmtTime(punch.at)}`, body: `Arrived at ${place.name}.` },
+      ? { title: `Back at ${place.name} · ${fmtTime(punch.at)}`, body: "Logged. Don't forget to clock out on Rippling." }
+      : { title: `Arrived at ${place.name} · ${fmtTime(punch.at)}`, body: "Logged. Don't forget to clock in on Rippling." },
     trigger: null,
   });
 }
@@ -64,7 +64,7 @@ export async function startTracking() {
   // Ask first, even with no places yet: on iPhone the app doesn't appear under Settings > Location until it has asked.
   if ((await requestAlways()) !== 'always') return { ok: false, needsSettings: true };
   const places = livePlaces(await loadState());
-  if (!places.length) return { ok: false, reason: 'Location is allowed. Now add your shop and auto clock-in starts by itself.' };
+  if (!places.length) return { ok: false, reason: 'Location is allowed. Now add your shop and automatic logging starts by itself.' };
   await rearm(places);
   return { ok: true };
 }

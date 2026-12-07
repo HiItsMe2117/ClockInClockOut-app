@@ -10,7 +10,7 @@ import {
 import { Card, Label, Chip, ui } from '../../src/components/ui';
 import TimeEditor from '../../src/components/TimeEditor';
 
-const TYPE_LABEL = { arrive: 'Arrived', leave: 'Left', in: 'Clock in (set by hand)', out: 'Clock out (set by hand)' };
+const TYPE_LABEL = { arrive: 'Arrived', leave: 'Left', in: 'Arrival (set by hand)', out: 'Return (set by hand)' };
 
 export default function HistoryScreen() {
   const { state, setClockTime, updatePunch, deletePunch } = useApp();
@@ -75,13 +75,13 @@ export default function HistoryScreen() {
 
               <View style={s.inout}>
                 <TouchableOpacity style={s.half} onPress={() => setEditing({ kind: 'in', at: d.in?.at || d.date.toISOString() })}>
-                  <Text style={s.small}>IN</Text>
-                  <Text style={[s.time, !d.in && s.missing]}>{d.in ? fmtTime(d.in.at) : 'Missing – tap to add'}</Text>
+                  <Text style={s.small}>ARRIVED</Text>
+                  <Text style={[s.time, !d.in && s.missing]}>{d.in ? fmtTime(d.in.at) : 'Not logged – tap to add'}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={s.half} onPress={() => setEditing({ kind: 'out', at: d.out?.at || d.in?.at || d.date.toISOString() })}>
-                  <Text style={s.small}>OUT</Text>
+                  <Text style={s.small}>BACK</Text>
                   <Text style={[s.time, !d.out && !d.running && s.missing]}>
-                    {d.out ? fmtTime(d.out.at) : d.running ? 'Still on' : 'Missing – tap to add'}
+                    {d.out ? fmtTime(d.out.at) : d.running ? 'Not back yet' : 'Not logged – tap to add'}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -106,7 +106,7 @@ export default function HistoryScreen() {
 
       <TimeEditor
         visible={!!editing}
-        title={editing?.punch ? TYPE_LABEL[editing.punch.type] : editing?.kind === 'in' ? 'Clock-in time' : 'Clock-out time'}
+        title={editing?.punch ? TYPE_LABEL[editing.punch.type] : editing?.kind === 'in' ? 'Arrival time' : 'Return time'}
         initial={editing?.punch?.at || editing?.at}
         onClose={() => setEditing(null)}
         onSave={async (at) => {

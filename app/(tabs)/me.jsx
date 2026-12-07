@@ -20,7 +20,7 @@ export default function MeScreen() {
   const confirmErase = () =>
     Alert.alert(
       'Delete everything?',
-      'This erases your name, places and every logged time from this phone and turns off automatic clock-in. It can\'t be undone. Export first if you want a copy.',
+      'This erases your name, places and every logged time from this phone and turns off automatic logging. It can\'t be undone. Export first if you want a copy.',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Delete everything', style: 'destructive', onPress: eraseEverything },

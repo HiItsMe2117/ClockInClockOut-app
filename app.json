@@ -26,7 +26,7 @@
         "expo-location",
         {
           "locationWhenInUsePermission": "ClockIn uses your location to place pins for your shop and other places.",
-          "locationAlwaysAndWhenInUsePermission": "ClockIn checks when you arrive at or leave your saved places (like the shop) so it can clock you in and out, even when the app is closed. It never records a route.",
+          "locationAlwaysAndWhenInUsePermission": "ClockIn notes when you arrive at or leave your saved places (like the shop), even when the app is closed, so you have a log of your times. It never records a route, and nothing leaves your phone.",
           "isIosBackgroundLocationEnabled": true,
           "isAndroidBackgroundLocationEnabled": true
         }

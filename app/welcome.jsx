@@ -19,7 +19,7 @@ export default function WelcomeScreen() {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.wrap}>
         <Text style={s.title}>ClockIn</Text>
         <Text style={s.tagline}>
-          Logs when you get to the shop and when you get back. Everything stays on this phone. No account, no server, nobody else can see it.
+          Logs when you get to the shop and when you get back, so you always have the real times for your timesheet. Everything stays on this phone. No account, no server, nobody else can see it.
         </Text>
 
         <Text style={s.label}>What's your name?</Text>

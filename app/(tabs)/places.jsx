@@ -19,7 +19,7 @@ export default function PlacesScreen() {
       <ScrollView contentContainerStyle={s.content}>
         <Text style={[ui.heading, { marginBottom: 4 }]}>Places</Text>
         <Text style={[ui.sub, { marginBottom: 16 }]}>
-          Tap a place to move its pin or change its size. Your shop is where you clock in and out; other places just log when you come and go.
+          Tap a place to move its pin or change its size. Your shop logs your workday: first arrival and last return each day. Other places just log when you come and go.
         </Text>
 
         {places.map((p) => (
@@ -29,7 +29,7 @@ export default function PlacesScreen() {
               <View style={ui.flex1}>
                 <Text style={s.name}>{p.name}</Text>
                 <Text style={ui.sub}>
-                  {p.isClock ? 'Clock in / out here · ' : ''}{fmtRadius(p.radius)} zone
+                  {p.isClock ? 'Your shop · ' : ''}{fmtRadius(p.radius)} zone
                   {state.presence[p.id] ? ' · you\'re here' : ''}
                 </Text>
               </View>

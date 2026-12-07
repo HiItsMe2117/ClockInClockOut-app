@@ -1,9 +1,10 @@
 # ClockIn
 
-Logs when you get to the shop and when you bring the van back, automatically, from your phone's location.
+A personal backup log of when you get to the shop and when you bring the van back, recorded automatically from your phone's location.
+It is not a time clock: use it to fill in or fix your real timesheet (e.g. Rippling) when you forget to punch.
 
-- **Clock in** = the first time you arrive at your shop each day.
-- **Clock out** = the last time you come back to the shop after leaving. A midday run back for material gets replaced by the final return, so it never ends your day early.
+- **Arrived** = the first time you get to your shop each day.
+- **Back** = the last time you come back to the shop after leaving. A midday run back for material gets replaced by the final return, so it never ends your day early.
 - Add other places (home, gym, …) to log when you come and go there too.
 - Fix any time by tapping it. Share a week's times as a text.
 - **100% on your phone.** No account, no server, no cloud. You just enter your name (used to label the hours you share).
@@ -39,7 +40,7 @@ eas submit -p ios --latest
 Then in App Store Connect → TestFlight, add coworkers by email (external testers need a quick one-time Beta App Review).
 
 **Each person must:** enter their name, add their shop (stand in the lot and tap "Put pin where I'm standing"),
-turn on **Automatic clock in/out**, and allow location **Always** (iPhone) / **Allow all the time** (Android).
+turn on **Automatic logging**, and allow location **Always** (iPhone) / **Allow all the time** (Android).
 
 ## Development
 

@@ -113,7 +113,7 @@ test('weekly report is labelled with the person\'s name', () => {
   s = { ...crossings(s, shop.id, [['arrive', '07:00'], ['leave', '07:30'], ['arrive', '15:00']]), name: 'Cody' };
   const text = weekReport(s, shop.id, startOfWeek(at('12:00')), at('20:00'));
   assert.match(text, /^Cody: Shop times/);
-  assert.match(text, /in 7:00 AM, out 3:00 PM \(8h 0m\)/);
+  assert.match(text, /arrived 7:00 AM, back 3:00 PM \(8h 0m\)/);
 });
 
 test('migrates v1 shop location into a clock place', () => {
