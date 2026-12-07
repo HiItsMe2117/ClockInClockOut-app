@@ -25,3 +25,9 @@ export function haversine(lat1, lon1, lat2, lon2) {
     Math.cos(lat1 * (Math.PI / 180)) * Math.cos(lat2 * (Math.PI / 180)) * Math.sin(dLon / 2) ** 2;
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
+
+// Zone size in feet (with meters), e.g. "500 ft (150 m)".
+export function fmtRadius(m) {
+  const ft = Math.round((m * 3.281) / 10) * 10;
+  return `${ft.toLocaleString('en-US')} ft (${m} m)`;
+}

@@ -25,9 +25,10 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "ClockIn uses your location to automatically clock in when you arrive at work and clock out when you return to the shop.",
-          "isAndroidBackgroundLocationEnabled": true,
-          "isAndroidForegroundServiceEnabled": true
+          "locationWhenInUsePermission": "ClockIn uses your location to place pins for your shop and other places.",
+          "locationAlwaysAndWhenInUsePermission": "ClockIn checks when you arrive at or leave your saved places (like the shop) so it can clock you in and out, even when the app is closed. It never records a route.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true
         }
       ],
       [
