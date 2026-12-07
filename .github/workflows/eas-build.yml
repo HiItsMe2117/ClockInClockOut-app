@@ -34,6 +34,13 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Check dependency versions
+        run: npx expo-doctor
+        continue-on-error: true
+
+      - name: Bundle JavaScript (fails fast before queueing a cloud build)
+        run: npx expo export --platform android --output-dir /tmp/export-check
+
       - name: Setup EAS
         uses: expo/expo-github-action@v8
         with:
