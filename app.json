@@ -5,6 +5,11 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash.png",
+      "backgroundColor": "#0f1117"
+    },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.hiitsme2117.clockinclockout"
@@ -12,6 +17,7 @@
     "android": {
       "package": "com.hiitsme2117.clockinclockout",
       "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0f1117"
       }
     },
