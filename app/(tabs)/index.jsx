@@ -1,219 +1,171 @@
-import { useState, useEffect, useCallback } from 'react';
-import {
-  View, Text, TouchableOpacity, Switch, StyleSheet, ScrollView,
-} from 'react-native';
+import { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import * as Location from 'expo-location';
+import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../../src/context';
-import { LOCATION_TASK } from '../../src/tasks';
 import { colors } from '../../src/theme';
-import { fmtTime, fmtDate, fmtDur } from '../../src/format';
+import { fmtTime, fmtDur } from '../../src/format';
+import { clockPlace, livePlaces, daysForPlace, dayKey } from '../../src/logic';
+import { Card, Label, Button, ui } from '../../src/components/ui';
+import TimeEditor from '../../src/components/TimeEditor';
+import AutoClockCard from '../../src/components/AutoClockCard';
 
-export default function StatusScreen() {
-  const { state, updateState } = useApp();
-  const [tracking, setTracking] = useState(false);
-  const [elapsed, setElapsed] = useState('');
-
-  // Sync tracking state with what the OS actually has running
+function useNow(intervalMs = 30000) {
+  const [now, setNow] = useState(new Date());
   useEffect(() => {
-    Location.hasStartedLocationUpdatesAsync(LOCATION_TASK)
-      .then(setTracking)
-      .catch(() => setTracking(false));
-  }, []);
-
-  // Elapsed time ticker
-  useEffect(() => {
-    if (!state.isClockedIn || !state.clockInTime) { setElapsed(''); return; }
-    const tick = () => setElapsed(fmtDur(Date.now() - new Date(state.clockInTime).getTime()));
-    tick();
-    const id = setInterval(tick, 30000);
+    const id = setInterval(() => setNow(new Date()), intervalMs);
     return () => clearInterval(id);
-  }, [state.isClockedIn, state.clockInTime]);
+  }, [intervalMs]);
+  return now;
+}
 
-  const clockIn = useCallback(async () => {
-    const now = new Date().toISOString();
-    await updateState({
-      isClockedIn: true,
-      clockInTime: now,
-      log: [{ id: Date.now(), clockIn: now, clockOut: null }, ...state.log],
-    });
+export default function TodayScreen() {
+  const { state, tracking, setClockTime } = useApp();
+  const router = useRouter();
+  const now = useNow();
+  const [editing, setEditing] = useState(null); // 'in' | 'out'
+
+  const shop = clockPlace(state);
+  const todayStart = new Date(now);
+  todayStart.setHours(0, 0, 0, 0);
+  const today = shop ? daysForPlace(state, shop.id, { from: todayStart, now })[0] : null;
+  const atShop = shop ? state.presence[shop.id] : null;
+
+  const punchNow = async (kind) => {
+    await setClockTime(shop.id, kind, new Date());
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-  }, [state.log, updateState]);
-
-  const clockOut = useCallback(async () => {
-    const now = new Date().toISOString();
-    const log = state.log.map((e) =>
-      !e.clockOut ? { ...e, clockOut: now } : e
-    );
-    await updateState({ isClockedIn: false, clockInTime: null, log });
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-  }, [state.log, updateState]);
-
-  const toggleTracking = useCallback(async () => {
-    if (tracking) {
-      await Location.stopLocationUpdatesAsync(LOCATION_TASK);
-      await updateState({ locationStatus: 'unknown' });
-      setTracking(false);
-      return;
-    }
-
-    const { status: fg } = await Location.requestForegroundPermissionsAsync();
-    if (fg !== 'granted') {
-      alert('Location permission is required for auto clock in/out.');
-      return;
-    }
-    const { status: bg } = await Location.requestBackgroundPermissionsAsync();
-    if (bg !== 'granted') {
-      alert('Background location was denied. Auto clock in/out will only work while the app is open.');
-    }
-
-    await Location.startLocationUpdatesAsync(LOCATION_TASK, {
-      accuracy: Location.Accuracy.Balanced,
-      timeInterval: 60000,       // Check at most once per minute
-      distanceInterval: 30,      // Or when moved 30m
-      showsBackgroundLocationIndicator: true,
-      foregroundService: {
-        notificationTitle: 'ClockIn is active',
-        notificationBody: 'Monitoring your location for clock in/out',
-        notificationColor: '#4f8ef7',
-      },
-      pausesUpdatesAutomatically: false,
-    });
-    setTracking(true);
-  }, [tracking, updateState]);
-
-  const { isClockedIn, locationStatus } = state;
-
-  const locationInfo = {
-    at_work:    { icon: '🏗️', label: 'At Work Site', sub: 'Within detection zone' },
-    at_shop:    { icon: '🏠', label: 'At Shop / Depot', sub: 'Within detection zone' },
-    in_transit: { icon: '🚐', label: 'In Transit', sub: 'Not near a saved location' },
-  }[locationStatus] ?? {
-    icon: '📡',
-    label: tracking ? 'GPS Active' : 'Tracking Off',
-    sub: tracking ? 'Set locations to enable detection' : 'Enable tracking to auto-detect arrivals',
   };
+
+  // Visits to other places today (home, gym, ...).
+  const otherVisits = livePlaces(state)
+    .filter((p) => !p.isClock)
+    .map((p) => ({ place: p, day: daysForPlace(state, p.id, { from: todayStart, now })[0] }))
+    .filter((v) => v.day && v.day.key === dayKey(now));
+
+  const dateLabel = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 
   return (
     <SafeAreaView style={s.safe}>
       <ScrollView contentContainerStyle={s.content}>
-        <Text style={s.heading}>Clock In / Out</Text>
+        <Text style={ui.heading}>Today</Text>
+        <Text style={[ui.sub, { marginBottom: 16 }]}>{dateLabel}</Text>
 
-        {/* Status card */}
-        <View style={[s.card, isClockedIn && s.cardActive]}>
-          <Text style={s.cardLabel}>CURRENT STATUS</Text>
-          <Text style={[s.statusText, isClockedIn ? s.statusIn : s.statusOut]}>
-            {isClockedIn ? 'Clocked In' : 'Not Clocked In'}
-          </Text>
-          {isClockedIn ? (
-            <>
-              <Text style={s.cardSub}>
-                Since {fmtTime(state.clockInTime)} · {fmtDate(state.clockInTime)}
-              </Text>
-              {elapsed ? (
-                <View style={s.badge}>
-                  <Text style={s.badgeText}>⏱ {elapsed}</Text>
-                </View>
-              ) : null}
-            </>
-          ) : (
-            <Text style={s.cardSub}>
-              {(() => {
-                const last = state.log.find((e) => e.clockOut);
-                return last
-                  ? `Last out: ${fmtTime(last.clockOut)} · ${fmtDate(last.clockOut)}`
-                  : 'No previous shifts';
-              })()}
+        {!shop ? (
+          <Card>
+            <Label>Get started</Label>
+            <Text style={[ui.text, { marginBottom: 12 }]}>
+              Add your shop. Backpunch logs when you get there in the morning and when you bring the van back, so you have the real times when you fix your timesheet.
             </Text>
-          )}
-        </View>
-
-        {/* Main action button */}
-        <TouchableOpacity
-          style={[s.actionBtn, isClockedIn ? s.btnOut : s.btnIn]}
-          onPress={isClockedIn ? clockOut : clockIn}
-          activeOpacity={0.8}
-        >
-          <Text style={s.actionBtnText}>{isClockedIn ? 'Clock Out' : 'Clock In'}</Text>
-        </TouchableOpacity>
-
-        {/* Tracking toggle */}
-        <View style={s.card}>
-          <View style={s.row}>
-            <View style={s.flex1}>
-              <Text style={s.rowLabel}>Location Tracking</Text>
-              <Text style={s.rowSub}>
-                {tracking ? 'Background GPS active — works with screen off' : 'Tap to start auto detection'}
-              </Text>
-            </View>
-            <Switch
-              value={tracking}
-              onValueChange={toggleTracking}
-              trackColor={{ false: colors.border, true: colors.primary }}
-              thumbColor="#fff"
+            <Button title="Add my shop" onPress={() => router.push({ pathname: '/place/[id]', params: { id: 'new', clock: '1', name: 'Shop' } })} />
+          </Card>
+        ) : (
+          <>
+            <ClockCard
+              shop={shop}
+              today={today}
+              atShop={atShop}
+              tracking={tracking}
+              onEdit={setEditing}
             />
-          </View>
-        </View>
 
-        {/* Location status badge */}
-        <View style={s.card}>
-          <View style={s.row}>
-            <Text style={s.locationIcon}>{locationInfo.icon}</Text>
-            <View style={s.flex1}>
-              <Text style={s.rowLabel}>{locationInfo.label}</Text>
-              <Text style={s.rowSub}>{locationInfo.sub}</Text>
-            </View>
-          </View>
-        </View>
+            {!today?.in ? (
+              <Button title="Log arrival now" kind="success" onPress={() => punchNow('in')} style={s.action} />
+            ) : !today.out || !today.outIsFinal ? (
+              <Button title="Log return now" kind="primary" onPress={() => punchNow('out')} style={s.action} />
+            ) : null}
+          </>
+        )}
+
+        <AutoClockCard />
+
+        {otherVisits.length > 0 && (
+          <Card>
+            <Label>Other places today</Label>
+            {otherVisits.map(({ place, day }) => (
+              <View key={place.id} style={s.visit}>
+                <Text style={ui.text}>{place.name}</Text>
+                <Text style={ui.sub}>
+                  {day.in ? fmtTime(day.in.at) : '?'} – {day.out ? fmtTime(day.out.at) : day.running ? 'now' : '?'}
+                </Text>
+              </View>
+            ))}
+          </Card>
+        )}
       </ScrollView>
+
+      <TimeEditor
+        visible={!!editing}
+        title={editing === 'in' ? 'Arrival time' : 'Return time'}
+        initial={editing === 'in' ? today?.in?.at : today?.out?.at}
+        onClose={() => setEditing(null)}
+        onSave={async (d) => {
+          await setClockTime(shop.id, editing, d);
+          setEditing(null);
+        }}
+      />
     </SafeAreaView>
+  );
+}
+
+function ClockCard({ shop, today, atShop, tracking, onEdit }) {
+  const inT = today?.in;
+  const outT = today?.out;
+
+  let headline = 'Not at the shop yet';
+  let note = tracking ? `Your arrival gets logged when you get to ${shop.name}.` : 'Log it below, or turn on automatic logging.';
+  if (inT && !outT) {
+    headline = 'Day in progress';
+    note = atShop
+      ? `At ${shop.name}.`
+      : `Out on the job. Your return gets logged when you get back to ${shop.name}.`;
+  } else if (inT && outT) {
+    headline = 'Back at the shop';
+    note = today.awayAfterOut
+      ? `You left again. If you come back to ${shop.name} today, that return replaces this one.`
+      : outT.type === 'out' ? 'Set by hand.' : `Back at ${shop.name}.`;
+  }
+
+  return (
+    <Card tone={inT && !outT ? 'good' : undefined}>
+      <Label>{shop.name}</Label>
+      <Text style={[s.status, { color: inT && !outT ? colors.success : colors.text }]}>{headline}</Text>
+
+      <View style={s.times}>
+        <TimeBox label="Arrived" punch={inT} onPress={() => onEdit('in')} />
+        <TimeBox label="Back" punch={outT} onPress={() => onEdit('out')} disabled={!inT} />
+        <View style={s.timeBox}>
+          <Text style={s.timeLabel}>Hours</Text>
+          <Text style={s.timeValue}>{today?.spanMs ? fmtDur(today.spanMs) : '—'}</Text>
+        </View>
+      </View>
+
+      <Text style={ui.sub}>{note}</Text>
+      {inT ? <Text style={s.hint}>Tap a time to fix it.</Text> : null}
+    </Card>
+  );
+}
+
+function TimeBox({ label, punch, onPress, disabled }) {
+  return (
+    <TouchableOpacity style={s.timeBox} onPress={onPress} disabled={disabled}>
+      <Text style={s.timeLabel}>{label}</Text>
+      <Text style={s.timeValue}>{punch ? fmtTime(punch.at) : '—'}</Text>
+      {punch?.source === 'manual' ? <Text style={s.manual}>edited</Text> : null}
+    </TouchableOpacity>
   );
 }
 
 const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 16, paddingBottom: 24 },
-  heading: { fontSize: 24, fontWeight: '800', color: colors.text, marginBottom: 16 },
-
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  cardActive: {
-    backgroundColor: 'rgba(34,197,94,0.08)',
-    borderColor: 'rgba(34,197,94,0.3)',
-  },
-  cardLabel: {
-    fontSize: 11, fontWeight: '700', letterSpacing: 1,
-    color: colors.muted, marginBottom: 4,
-  },
-  statusText: { fontSize: 30, fontWeight: '800', marginBottom: 4 },
-  statusIn: { color: colors.success },
-  statusOut: { color: colors.muted },
-  cardSub: { fontSize: 14, color: colors.muted },
-  badge: {
-    alignSelf: 'flex-start', marginTop: 8,
-    backgroundColor: 'rgba(34,197,94,0.18)',
-    paddingHorizontal: 10, paddingVertical: 3, borderRadius: 20,
-  },
-  badgeText: { fontSize: 14, fontWeight: '700', color: colors.success },
-
-  actionBtn: {
-    borderRadius: 12, paddingVertical: 20,
-    alignItems: 'center', marginBottom: 12,
-  },
-  btnIn: { backgroundColor: colors.success },
-  btnOut: { backgroundColor: colors.danger },
-  actionBtnText: { fontSize: 19, fontWeight: '800', color: '#fff', letterSpacing: 0.5 },
-
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  flex1: { flex: 1 },
-  rowLabel: { fontSize: 15, fontWeight: '600', color: colors.text, marginBottom: 2 },
-  rowSub: { fontSize: 12, color: colors.muted },
-  locationIcon: { fontSize: 24 },
+  content: { padding: 16, paddingBottom: 32 },
+  status: { fontSize: 30, fontWeight: '800', marginBottom: 12 },
+  times: { flexDirection: 'row', gap: 8, marginBottom: 12 },
+  timeBox: { flex: 1, backgroundColor: colors.surface2, borderRadius: 10, padding: 10, borderWidth: 1, borderColor: colors.border },
+  timeLabel: { fontSize: 11, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', marginBottom: 2 },
+  timeValue: { fontSize: 18, fontWeight: '800', color: colors.text, fontVariant: ['tabular-nums'] },
+  manual: { fontSize: 10, color: colors.warning, fontWeight: '700', marginTop: 2 },
+  hint: { fontSize: 12, color: colors.muted, marginTop: 6 },
+  action: { marginBottom: 12, paddingVertical: 18 },
+  visit: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6 },
 });

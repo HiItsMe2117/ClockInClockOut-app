@@ -34,6 +34,9 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Logic tests
+        run: npm test
+
       - name: Check dependency versions
         run: npx expo-doctor
         continue-on-error: true
