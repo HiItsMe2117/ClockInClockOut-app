@@ -7,8 +7,8 @@ import { Card, Button, ui } from './ui';
 
 const EXPLAIN =
   Platform.OS === 'ios'
-    ? 'iPhone will ask twice.\n\n1. Pick "Allow While Using App".\n2. Right after, pick "Change to Always Allow".\n\n"Always" is what lets ClockIn log you at the shop while the app is closed and your phone is in your pocket.'
-    : 'Android will ask twice.\n\n1. Pick "While using the app".\n2. On the next screen, pick "Allow all the time".\n\nThat is what lets ClockIn log you at the shop while the app is closed.';
+    ? 'iPhone will ask twice.\n\n1. Pick "Allow While Using App".\n2. Right after, pick "Change to Always Allow".\n\n"Always" is what lets Backpunch log you at the shop while the app is closed and your phone is in your pocket.'
+    : 'Android will ask twice.\n\n1. Pick "While using the app".\n2. On the next screen, pick "Allow all the time".\n\nThat is what lets Backpunch log you at the shop while the app is closed.';
 
 // Automatic logging switch, plus a loud warning whenever location isn't set to Always.
 export default function AutoClockCard() {
@@ -56,12 +56,12 @@ export default function AutoClockCard() {
           <Text style={s.warnTitle}>⚠️ Automatic logging is waiting on location</Text>
           <Text style={s.warnBody}>
             {health?.precise === false
-              ? 'Location is set to Approximate. ClockIn needs Precise location to tell when you reach the shop.'
+              ? 'Location is set to Approximate. Backpunch needs Precise location to tell when you reach the shop.'
               : health?.location === 'whenInUse'
-                ? 'Location is set to "While Using the App". ClockIn can\'t log anything while it\'s closed, so you\'d miss arrivals.'
+                ? 'Location is set to "While Using the App". Backpunch can\'t log anything while it\'s closed, so you\'d miss arrivals.'
                 : health?.location === 'notAsked'
-                  ? 'ClockIn hasn\'t been given location access yet.'
-                  : 'Location access is off, so ClockIn can\'t log anything automatically.'}
+                  ? 'Backpunch hasn\'t been given location access yet.'
+                  : 'Location access is off, so Backpunch can\'t log anything automatically.'}
           </Text>
           {health?.location === 'notAsked' ? (
             <Button title="Allow location" onPress={() => onToggle(true)} />

@@ -14,7 +14,7 @@ export default function MeScreen() {
 
   const exportAll = () =>
     Share.share({
-      title: 'ClockIn logs',
+      title: 'Backpunch logs',
       message: exportCsv(state),
     });
 

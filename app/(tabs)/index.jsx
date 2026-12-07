@@ -55,7 +55,7 @@ export default function TodayScreen() {
           <Card>
             <Label>Get started</Label>
             <Text style={[ui.text, { marginBottom: 12 }]}>
-              Add your shop. ClockIn logs when you get there in the morning and when you bring the van back, so you have the real times when you fix your timesheet.
+              Add your shop. Backpunch logs when you get there in the morning and when you bring the van back, so you have the real times when you fix your timesheet.
             </Text>
             <Button title="Add my shop" onPress={() => router.push({ pathname: '/place/[id]', params: { id: 'new', clock: '1', name: 'Shop' } })} />
           </Card>

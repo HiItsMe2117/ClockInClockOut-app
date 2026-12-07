@@ -1,4 +1,4 @@
-# ClockIn
+# Backpunch
 
 A personal backup log of when you get to the shop and when you bring the van back, recorded automatically from your phone's location.
 It is not a time clock: use it to fill in or fix your real timesheet (e.g. Rippling) when you forget to punch.

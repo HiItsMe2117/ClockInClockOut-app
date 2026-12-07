@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "ClockIn",
+    "name": "Backpunch",
     "slug": "clockinclockout",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -22,15 +22,15 @@
       "package": "com.hiitsme2117.clockinclockout",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#0f1117"
+        "backgroundColor": "#1e40af"
       }
     },
     "plugins": [
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "ClockIn uses your location to place pins for your shop and other places.",
-          "locationAlwaysAndWhenInUsePermission": "ClockIn notes when you arrive at or leave your saved places (like the shop), even when the app is closed, so you have a log of your times. It never records a route, and nothing leaves your phone.",
+          "locationWhenInUsePermission": "Backpunch uses your location to place pins for your shop and other places.",
+          "locationAlwaysAndWhenInUsePermission": "Backpunch notes when you arrive at or leave your saved places (like the shop), even when the app is closed, so you have a log of your times. It never records a route, and nothing leaves your phone.",
           "isIosBackgroundLocationEnabled": true,
           "isAndroidBackgroundLocationEnabled": true
         }

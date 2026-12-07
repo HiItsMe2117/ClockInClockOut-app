@@ -17,7 +17,7 @@ export default function WelcomeScreen() {
   return (
     <SafeAreaView style={s.safe}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.wrap}>
-        <Text style={s.title}>ClockIn</Text>
+        <Text style={s.title}>Backpunch</Text>
         <Text style={s.tagline}>
           Logs when you get to the shop and when you get back, so you always have the real times for your timesheet. Everything stays on this phone. No account, no server, nobody else can see it.
         </Text>

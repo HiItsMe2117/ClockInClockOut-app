@@ -57,5 +57,5 @@ export const openSettings = () => Linking.openSettings();
 
 export const SETTINGS_STEPS =
   Platform.OS === 'ios'
-    ? 'Settings opens on ClockIn. Tap Location, choose "Always", and make sure "Precise Location" is on.'
-    : 'Settings opens on ClockIn. Tap Permissions → Location, choose "Allow all the time", and turn on "Use precise location".';
+    ? 'Settings opens on Backpunch. Tap Location, choose "Always", and make sure "Precise Location" is on.'
+    : 'Settings opens on Backpunch. Tap Permissions → Location, choose "Allow all the time", and turn on "Use precise location".';

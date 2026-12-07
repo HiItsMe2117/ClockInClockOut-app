@@ -1,8 +1,8 @@
-# ClockIn Privacy Policy
+# Backpunch Privacy Policy
 
 _Last updated: December 7, 2026_
 
-**ClockIn does not collect any data.** There is no account, no server, no analytics and no advertising.
+**Backpunch does not collect any data.** There is no account, no server, no analytics and no advertising.
 
 ## What the app stores, and where
 
@@ -16,7 +16,7 @@ None of it is sent to us or to anyone else. We can't see it. Deleting the app, o
 
 ## Location
 
-ClockIn asks for location access ("Always") so it can notice when you arrive at or leave a place you saved, even while the
+Backpunch asks for location access ("Always") so it can notice when you arrive at or leave a place you saved, even while the
 app is closed. This uses your phone's built-in geofencing. The app does not record a route or track where you go. It
 only records the time you crossed into or out of one of your saved places. Location is processed on your device and is
 never uploaded.
@@ -32,7 +32,7 @@ Data leaves your device only when you tap **Share** or **Export** yourself and p
 
 ## Children
 
-ClockIn is not directed at children and collects no data from anyone.
+Backpunch is not directed at children and collects no data from anyone.
 
 ## Contact
 
